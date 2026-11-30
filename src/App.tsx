@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Brain, Eye, PanelRight, RotateCcw } from 'lucide-react';
+import { Brain, Eye, PanelRight, RotateCcw, Sparkles } from 'lucide-react';
 import {
   applyEmotionDelta,
   decayEmotionTowardBaseline,
@@ -11,13 +11,14 @@ import { InspectorPanel, type InspectorTab } from './components/InspectorPanel';
 import { ViewportCanvas } from './components/ViewportCanvas';
 import type { CharacterViewport } from './engine/CharacterViewport';
 import type {
+  CharacterAppearance,
   EmotionalState,
   FacialHeadPose,
   MemoryEntry,
   PartialFacialHeadPose,
   ReactionPlan,
 } from './types/character';
-import { createNeutralPose } from './types/character';
+import { createDefaultAppearance, createNeutralPose } from './types/character';
 
 const STORAGE_API_KEY = 'nova_gemini_api_key';
 const STORAGE_MODEL = 'nova_gemini_model';
@@ -56,6 +57,25 @@ export function App() {
 
   const [manualMode, setManualMode] = useState(false);
   const [manualOverride, setManualOverride] = useState<PartialFacialHeadPose>({});
+  const [expressionScale, setExpressionScale] = useState<number>(1);
+  const [appearance, setAppearance] = useState<CharacterAppearance>(() =>
+    createDefaultAppearance()
+  );
+  const [resetEpoch, setResetEpoch] = useState(0);
+
+  const handleResetAllToNeutral = useCallback(() => {
+    setAppearance(createDefaultAppearance());
+    setEmotion(DEFAULT_PERSONALITY.baselineEmotion);
+    setExpressionScale(1);
+    setManualMode(false);
+    setManualOverride({});
+    setInternalThought('Tilbakestilt til nøytral utgangsposisjon.');
+    setResetEpoch((n) => n + 1);
+  }, []);
+
+  const handleCycleExpressionScale = useCallback(() => {
+    setExpressionScale((prev) => (prev >= 5 ? 1 : prev + 1));
+  }, []);
 
   const [apiKey, setApiKey] = useState<string>(() => {
     const envKey = (import.meta.env.VITE_GEMINI_API_KEY as string | undefined) ?? '';
@@ -159,6 +179,8 @@ export function App() {
         emotion={emotion}
         latestReaction={latestReaction}
         manualOverride={manualMode ? manualOverride : null}
+        expressionScale={expressionScale}
+        appearance={appearance}
         viewportRef={viewportRef}
         onLoaded={() => setModelLoaded(true)}
         onError={(msg) => setModelError(msg)}
@@ -208,6 +230,27 @@ export function App() {
           <button
             type="button"
             className="icon-btn glass"
+            title="Still alt tilbake til nøytralt (utseende, følelser og mimikk)"
+            onClick={handleResetAllToNeutral}
+          >
+            <RotateCcw size={14} />
+            Nøytral
+          </button>
+          <button
+            type="button"
+            className="icon-btn glass"
+            title="Tilpass jente-/mandige trekk og ansiktsproporsjoner"
+            onClick={() => {
+              setInspectorOpen(true);
+              setInspectorTab('appearance');
+            }}
+          >
+            <Sparkles size={15} />
+            Utseende
+          </button>
+          <button
+            type="button"
+            className="icon-btn glass"
             title="Utløs et naturlig blunk"
             onClick={() => viewportRef.current?.triggerBlink()}
           >
@@ -239,6 +282,8 @@ export function App() {
         inspectorOpen={inspectorOpen}
         ambientPulseEnabled={ambientPulseEnabled}
         onToggleAmbientPulse={setAmbientPulseEnabled}
+        expressionScale={expressionScale}
+        onCycleExpressionScale={handleCycleExpressionScale}
         onSubmitEvent={(text, kind) => void triggerEvent(text, kind)}
         internalThought={internalThought}
         activePhaseLabel={activePhaseLabel}
@@ -252,6 +297,10 @@ export function App() {
           personality={DEFAULT_PERSONALITY}
           emotion={emotion}
           memory={memory}
+          appearance={appearance}
+          onChangeAppearance={setAppearance}
+          resetEpoch={resetEpoch}
+          onResetAll={handleResetAllToNeutral}
           livePose={livePose}
           manualMode={manualMode}
           manualOverride={manualOverride}

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { CharacterViewport } from '../engine/CharacterViewport';
 import type {
+  CharacterAppearance,
   EmotionalState,
   FacialHeadPose,
   PartialFacialHeadPose,
@@ -11,6 +12,8 @@ interface ViewportCanvasProps {
   emotion: EmotionalState;
   latestReaction: ReactionPlan | null;
   manualOverride: PartialFacialHeadPose | null;
+  expressionScale: number;
+  appearance: CharacterAppearance;
   viewportRef: React.MutableRefObject<CharacterViewport | null>;
   onLoaded: () => void;
   onError: (msg: string) => void;
@@ -21,6 +24,8 @@ export function ViewportCanvas({
   emotion,
   latestReaction,
   manualOverride,
+  expressionScale,
+  appearance,
   viewportRef,
   onLoaded,
   onError,
@@ -62,6 +67,14 @@ export function ViewportCanvas({
   useEffect(() => {
     viewportRef.current?.setManualOverride(manualOverride);
   }, [manualOverride, viewportRef]);
+
+  useEffect(() => {
+    viewportRef.current?.setExpressionScale(expressionScale);
+  }, [expressionScale, viewportRef]);
+
+  useEffect(() => {
+    viewportRef.current?.setAppearance(appearance);
+  }, [appearance, viewportRef]);
 
   return <div ref={containerRef} className="viewport-layer" />;
 }

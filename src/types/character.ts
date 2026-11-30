@@ -178,6 +178,62 @@ export interface MemoryEntry {
   moodLabel: string;
 }
 
+export interface CharacterAppearance {
+  /** -1 (jentetrekk / feminin) to +1 (gutte-/mandige trekk), 0 = nøytral */
+  genderTraits: number;
+  /** -1 (barn / barnlige trekk) to +1 (voksen / modne trekk), 0 = nøytral */
+  ageTraits: number;
+  /** Eye size multiplier: 0.75 to 1.85 */
+  eyeSize: number;
+  /** Eye shape: -1 (smale / mandelformede) to +1 (runde), 0 = nøytral */
+  eyeRoundness: number;
+  /** Outer eye corner ending / tilt: -1 (nedover) to +1 (oppover / katteøye), 0 = nøytral */
+  eyeCornerTilt: number;
+  /** Independent eyeball size multiplier: 0.75 to 1.45 */
+  eyeballSize: number;
+  /** Nose size multiplier: 0.70 to 1.35 */
+  noseSize: number;
+  /** Nose width: -1 (smal) to +1 (bred), 0 = nøytral */
+  noseWidth: number;
+  /** Nose bridge length: -1 (kort) to +1 (lang), 0 = nøytral */
+  noseLength: number;
+  /** Mouth size multiplier: 0.75 to 1.35 */
+  mouthSize: number;
+  /** Mouth horizontal length / width: -1 (kort/smal) to +1 (lang/bred), 0 = nøytral */
+  mouthWidth: number;
+  /** Lip thickness / fullness: 0.60 (tynne) to 1.60 (fyldige), 1.0 = nøytral */
+  lipThickness: number;
+  /** Philtrum groove & Cupid's bow definition: -1 (myk/glatt) to +1 (markert), 0 = nøytral */
+  philtrumDepth: number;
+  /** Eyebrow size / prominence multiplier: 0.55 to 1.85 */
+  browSize: number;
+  /** Ear size multiplier: 0.65 (små) to 1.55 (store), 1.0 = nøytral */
+  earSize: number;
+  /** Ear protrusion: -1 (flate inntil hodet) to +1 (utstående), 0 = nøytral */
+  earProtrusion: number;
+}
+
+export function createDefaultAppearance(): CharacterAppearance {
+  return {
+    genderTraits: 0,
+    ageTraits: 0,
+    eyeSize: 1.0,
+    eyeRoundness: 0,
+    eyeCornerTilt: 0,
+    eyeballSize: 1.0,
+    noseSize: 1.0,
+    noseWidth: 0,
+    noseLength: 0,
+    mouthSize: 1.0,
+    mouthWidth: 0,
+    lipThickness: 1.0,
+    philtrumDepth: 0,
+    browSize: 1.0,
+    earSize: 1.0,
+    earProtrusion: 0,
+  };
+}
+
 export function createNeutralPose(): FacialHeadPose {
   return {
     eyes: { gazeX: 0, gazeY: 0 },

@@ -5,12 +5,14 @@ import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type {
+  CharacterAppearance,
   EmotionalState,
   FacialHeadPose,
   PartialFacialHeadPose,
   ReactionPlan,
 } from '../types/character';
-import { createNeutralPose } from '../types/character';
+import { createDefaultAppearance, createNeutralPose } from '../types/character';
+import { AppearanceSculptor } from './AppearanceSculptor';
 import { AutonomicSystem } from './AutonomicSystem';
 import { RigController } from './RigController';
 import { SpringBank } from './SpringDynamics';
@@ -69,12 +71,15 @@ export class CharacterViewport {
 
   private headPivot = new THREE.Group();
   private rig = new RigController();
+  private sculptor = new AppearanceSculptor();
   private autonomic = new AutonomicSystem();
   private springs = new SpringBank<ChannelKey>();
 
   private currentEmotion: EmotionalState;
+  private currentAppearance: CharacterAppearance = createDefaultAppearance();
   private activeReaction: ActiveReaction | null = null;
   private manualOverride: PartialFacialHeadPose | null = null;
+  private expressionScale = 1;
 
   private callbacks: ViewportCallbacks;
   private rafId = 0;
@@ -236,6 +241,8 @@ export class CharacterViewport {
 
         this.headPivot.add(model);
         this.rig.bind(this.headPivot);
+        this.sculptor.bind(this.headPivot, model);
+        this.sculptor.apply(this.currentAppearance);
 
         ktx2Loader.dispose();
         this.callbacks.onLoaded?.();
@@ -262,6 +269,15 @@ export class CharacterViewport {
 
   public setManualOverride(override: PartialFacialHeadPose | null): void {
     this.manualOverride = override;
+  }
+
+  public setExpressionScale(scale: number): void {
+    this.expressionScale = Math.min(5, Math.max(1, scale));
+  }
+
+  public setAppearance(appearance: CharacterAppearance): void {
+    this.currentAppearance = { ...appearance };
+    this.sculptor.apply(this.currentAppearance);
   }
 
   public triggerBlink(): void {
@@ -443,6 +459,56 @@ export class CharacterViewport {
     return out;
   }
 
+  private applyExpressionScale(pose: FacialHeadPose, scale: number): FacialHeadPose {
+    if (scale <= 1.001) return pose;
+    // Scale facial expression channels 1x..5x (keeping blink within natural [0,1] and gaze within [-1,1])
+    const headScale = 1 + (scale - 1) * 0.45;
+    return {
+      eyes: {
+        gazeX: Math.max(-1, Math.min(1, pose.eyes.gazeX * (1 + (scale - 1) * 0.2))),
+        gazeY: Math.max(-1, Math.min(1, pose.eyes.gazeY * (1 + (scale - 1) * 0.2))),
+      },
+      eyelids: {
+        blinkL: pose.eyelids.blinkL,
+        blinkR: pose.eyelids.blinkR,
+        wideL: pose.eyelids.wideL * scale,
+        wideR: pose.eyelids.wideR * scale,
+        squintL: pose.eyelids.squintL * scale,
+        squintR: pose.eyelids.squintR * scale,
+      },
+      eyebrows: {
+        innerUp: pose.eyebrows.innerUp * scale,
+        outerUpL: pose.eyebrows.outerUpL * scale,
+        outerUpR: pose.eyebrows.outerUpR * scale,
+        downL: pose.eyebrows.downL * scale,
+        downR: pose.eyebrows.downR * scale,
+      },
+      cheeks: {
+        squintL: pose.cheeks.squintL * scale,
+        squintR: pose.cheeks.squintR * scale,
+        puff: pose.cheeks.puff * scale,
+        noseSneer: pose.cheeks.noseSneer * scale,
+      },
+      lipsJaw: {
+        smileL: pose.lipsJaw.smileL * scale,
+        smileR: pose.lipsJaw.smileR * scale,
+        frownL: pose.lipsJaw.frownL * scale,
+        frownR: pose.lipsJaw.frownR * scale,
+        jawOpen: pose.lipsJaw.jawOpen * scale,
+        pucker: pose.lipsJaw.pucker * scale,
+        funnel: pose.lipsJaw.funnel * scale,
+        press: pose.lipsJaw.press * scale,
+        stretch: pose.lipsJaw.stretch * scale,
+        shrugLower: pose.lipsJaw.shrugLower * scale,
+      },
+      head: {
+        yaw: pose.head.yaw * headScale,
+        pitch: pose.head.pitch * headScale,
+        roll: pose.head.roll * headScale,
+      },
+    };
+  }
+
   private setSpringTargets(target: FacialHeadPose): void {
     this.springs.setTarget('eye.gazeX', target.eyes.gazeX);
     this.springs.setTarget('eye.gazeY', target.eyes.gazeY);
@@ -521,7 +587,8 @@ export class CharacterViewport {
 
     const basePose = this.autonomic.update(dt, this.currentEmotion);
     const { pose: reactionPose, phaseLabel } = this.evaluateReaction(dt * 1000);
-    const targetPose = this.mergePose(basePose, reactionPose, this.manualOverride);
+    const mergedPose = this.mergePose(basePose, reactionPose, this.manualOverride);
+    const targetPose = this.applyExpressionScale(mergedPose, this.expressionScale);
 
     this.setSpringTargets(targetPose);
     this.springs.stepAll(dt);

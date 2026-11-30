@@ -300,16 +300,100 @@ function localFallbackReact(input: BrainInput): ReactionPlan {
     };
   }
 
-  // Warm compliment / good news / joy
-  if (/(kompliment|flink|glad|god nyhet|fantastisk|elsker|takk|bra jobba|hyggelig|smil|fin|behagelig|utrolig|snill|dyktig|imponerende)/.test(lower)) {
+  // Angry / irritated
+  if (/(sint|irritert|forbanna|rasende|urettferdig|arg|frustrert)/.test(lower)) {
     return {
       id: uid(),
       timestamp: Date.now(),
       source: 'local-fallback',
       triggerText: input.eventText,
-      internalThought: 'Åh, det gjorde meg ordentlig varm og glad å høre!',
-      moodLabel: 'Varm og oppmuntret',
-      emotionDelta: { valence: 0.45, arousal: 0.16, curiosity: 0.12, warmth: 0.38, tension: -0.25 },
+      internalThought: 'Nei, nå kjente jeg at det kokte litt… det der er rett og slett ikke greit.',
+      moodLabel: 'Sint og anspent',
+      emotionDelta: { valence: -0.58, arousal: 0.55, curiosity: -0.1, warmth: -0.45, tension: 0.65 },
+      phases: [
+        {
+          atMs: 0,
+          durationMs: 420,
+          label: 'Skarpt, irritert blikk',
+          triggerBlink: true,
+          pose: {
+            eyes: { gazeX: 0, gazeY: 0.04 },
+            eyelids: { squintL: 0.42, squintR: 0.42 },
+            eyebrows: { downL: 0.75, downR: 0.75 },
+            cheeks: { noseSneer: 0.45 },
+            lipsJaw: { press: 0.55, frownL: 0.45, frownR: 0.45 },
+            head: { yaw: -3, pitch: -7, roll: -3 },
+          },
+        },
+        {
+          atMs: 440,
+          durationMs: 2100,
+          label: 'Tydelig sinne og spenning',
+          pose: {
+            eyes: { gazeX: 0, gazeY: 0.08 },
+            eyelids: { squintL: 0.52, squintR: 0.52 },
+            eyebrows: { downL: 0.88, downR: 0.88 },
+            cheeks: { noseSneer: 0.58 },
+            lipsJaw: { frownL: 0.62, frownR: 0.62, stretch: 0.35, press: 0.45, jawOpen: 0.14 },
+            head: { yaw: 2, pitch: -10, roll: 3 },
+          },
+        },
+      ],
+    };
+  }
+
+  // Focused / concentrated
+  if (/(konsentrert|fokus|fokuser|dypt|detalj|tenk|gruble|analys)/.test(lower)) {
+    return {
+      id: uid(),
+      timestamp: Date.now(),
+      source: 'local-fallback',
+      triggerText: input.eventText,
+      internalThought: 'Vent litt… la meg fokusere ordentlig på dette.',
+      moodLabel: 'Dypt konsentrert',
+      emotionDelta: { valence: 0.04, arousal: 0.24, curiosity: 0.52, warmth: -0.05, tension: 0.24 },
+      phases: [
+        {
+          atMs: 0,
+          durationMs: 500,
+          label: 'Samler fokuset',
+          triggerBlink: true,
+          pose: {
+            eyes: { gazeX: 0, gazeY: -0.04 },
+            eyelids: { squintL: 0.34, squintR: 0.34 },
+            eyebrows: { downL: 0.48, downR: 0.42 },
+            lipsJaw: { press: 0.36, pucker: 0.16 },
+            head: { yaw: -4, pitch: -5, roll: -4 },
+          },
+        },
+        {
+          atMs: 520,
+          durationMs: 2200,
+          label: 'Intens konsentrasjon',
+          pose: {
+            eyes: { gazeX: 0.02, gazeY: -0.02 },
+            eyelids: { squintL: 0.44, squintR: 0.44 },
+            eyebrows: { downL: 0.56, downR: 0.52 },
+            lipsJaw: { press: 0.42, pucker: 0.22 },
+            head: { yaw: 2, pitch: -6, roll: -5 },
+          },
+        },
+      ],
+    };
+  }
+
+  // Warm compliment / joy / good news
+  if (/(glede|begeistr|kompliment|flink|glad|god nyhet|fantastisk|elsker|takk|bra jobba|hyggelig|smil|fin|behagelig|utrolig|snill|dyktig|imponerende)/.test(lower)) {
+    return {
+      id: uid(),
+      timestamp: Date.now(),
+      source: 'local-fallback',
+      triggerText: input.eventText,
+      internalThought: lower.includes('glede')
+        ? 'Åh, for en deilig følelse av ren glede!'
+        : 'Åh, det gjorde meg ordentlig varm og glad å høre!',
+      moodLabel: lower.includes('glede') ? 'Strålende glad' : 'Varm og oppmuntret',
+      emotionDelta: { valence: 0.52, arousal: 0.24, curiosity: 0.14, warmth: 0.42, tension: -0.28 },
       phases: [
         {
           atMs: 0,
@@ -318,30 +402,30 @@ function localFallbackReact(input: BrainInput): ReactionPlan {
           triggerBlink: true,
           pose: {
             eyes: { gazeX: 0, gazeY: 0.06 },
-            eyebrows: { innerUp: 0.24, outerUpL: 0.28, outerUpR: 0.24 },
-            lipsJaw: { smileL: 0.35, smileR: 0.32, jawOpen: 0.06 },
-            head: { yaw: -3, pitch: 4, roll: 5 },
+            eyebrows: { innerUp: 0.26, outerUpL: 0.32, outerUpR: 0.28 },
+            lipsJaw: { smileL: 0.42, smileR: 0.4, jawOpen: 0.1 },
+            head: { yaw: -3, pitch: 5, roll: 5 },
           },
         },
         {
           atMs: 470,
-          durationMs: 1850,
+          durationMs: 1950,
           label: 'Ekte, varmt smil',
           pose: {
             eyes: { gazeX: 0.04, gazeY: 0.02 },
-            eyelids: { squintL: 0.36, squintR: 0.34 },
-            cheeks: { squintL: 0.58, squintR: 0.56 },
-            lipsJaw: { smileL: 0.68, smileR: 0.64, jawOpen: 0.08 },
-            head: { yaw: 4, pitch: 2, roll: 8 },
+            eyelids: { squintL: 0.4, squintR: 0.38 },
+            cheeks: { squintL: 0.64, squintR: 0.62 },
+            lipsJaw: { smileL: 0.78, smileR: 0.74, jawOpen: 0.16 },
+            head: { yaw: 4, pitch: 3, roll: 8 },
           },
         },
         {
-          atMs: 2350,
+          atMs: 2450,
           durationMs: 1200,
           label: 'Behagelig etterklang',
           pose: {
-            cheeks: { squintL: 0.28, squintR: 0.26 },
-            lipsJaw: { smileL: 0.38, smileR: 0.35 },
+            cheeks: { squintL: 0.3, squintR: 0.28 },
+            lipsJaw: { smileL: 0.42, smileR: 0.38 },
             head: { yaw: 1, pitch: 0, roll: 4 },
           },
         },

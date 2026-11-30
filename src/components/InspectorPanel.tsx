@@ -1,5 +1,16 @@
-import { Activity, Brain, Sliders } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Activity, Brain, RotateCcw, Sliders, Sparkles } from 'lucide-react';
+import {
+  composeAppearance,
+  DEFAULT_PRESET_SELECTION,
+  type AgePreset,
+  type AppearancePresetSelection,
+  type ContinentPreset,
+  type GenderPreset,
+  type StylePreset,
+} from '../types/appearancePresets';
 import type {
+  CharacterAppearance,
   EmotionalState,
   FacialHeadPose,
   MemoryEntry,
@@ -7,8 +18,9 @@ import type {
   PersonalityProfile,
   ReactionPlan,
 } from '../types/character';
+import { createDefaultAppearance } from '../types/character';
 
-export type InspectorTab = 'state' | 'anatomy' | 'brain';
+export type InspectorTab = 'state' | 'appearance' | 'anatomy' | 'brain';
 
 interface InspectorPanelProps {
   activeTab: InspectorTab;
@@ -16,6 +28,10 @@ interface InspectorPanelProps {
   personality: PersonalityProfile;
   emotion: EmotionalState;
   memory: MemoryEntry[];
+  appearance: CharacterAppearance;
+  onChangeAppearance: (next: CharacterAppearance) => void;
+  resetEpoch: number;
+  onResetAll: () => void;
   livePose: FacialHeadPose;
   manualMode: boolean;
   manualOverride: PartialFacialHeadPose;
@@ -50,6 +66,10 @@ export function InspectorPanel({
   personality,
   emotion,
   memory,
+  appearance,
+  onChangeAppearance,
+  resetEpoch,
+  onResetAll,
   livePose,
   manualMode,
   manualOverride,
@@ -62,6 +82,35 @@ export function InspectorPanel({
   latestReaction,
   brainError,
 }: InspectorPanelProps) {
+  const [presetSel, setPresetSel] = useState<AppearancePresetSelection>(DEFAULT_PRESET_SELECTION);
+  const [presetModified, setPresetModified] = useState(false);
+
+  useEffect(() => {
+    setPresetSel(DEFAULT_PRESET_SELECTION);
+    setPresetModified(false);
+  }, [resetEpoch]);
+
+  const updatePresetCategory = <K extends keyof AppearancePresetSelection>(
+    key: K,
+    val: AppearancePresetSelection[K]
+  ) => {
+    const next = { ...presetSel, [key]: val };
+    setPresetSel(next);
+    setPresetModified(false);
+    onChangeAppearance(composeAppearance(next));
+  };
+
+  const handleManualAppearanceSlider = (next: CharacterAppearance) => {
+    setPresetModified(true);
+    onChangeAppearance(next);
+  };
+
+  const resetAllAppearance = () => {
+    setPresetSel(DEFAULT_PRESET_SELECTION);
+    setPresetModified(false);
+    onChangeAppearance(createDefaultAppearance());
+  };
+
   const setManual = <K extends keyof PartialFacialHeadPose>(
     group: K,
     field: string,
@@ -78,7 +127,7 @@ export function InspectorPanel({
 
   return (
     <aside className="inspector-drawer glass">
-      <div className="inspector-tabs">
+      <div className="inspector-tabs four-cols">
         <button
           type="button"
           className={`tab-btn ${activeTab === 'state' ? 'active' : ''}`}
@@ -86,6 +135,14 @@ export function InspectorPanel({
         >
           <Activity size={13} />
           Tilstand
+        </button>
+        <button
+          type="button"
+          className={`tab-btn ${activeTab === 'appearance' ? 'active' : ''}`}
+          onClick={() => onChangeTab('appearance')}
+        >
+          <Sparkles size={13} />
+          Utseende
         </button>
         <button
           type="button"
@@ -106,6 +163,456 @@ export function InspectorPanel({
       </div>
 
       <div className="inspector-body">
+        {activeTab === 'appearance' && (
+          <>
+            <button
+              type="button"
+              className="chip-btn"
+              style={{ width: '100%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '8px 10px' }}
+              onClick={onResetAll}
+            >
+              <RotateCcw size={13} />
+              Nøytral (still alt til nøytralt)
+            </button>
+
+            <div className="preset-groups">
+              <div>
+                <h3 className="section-title">1. Kjønn</h3>
+                <div className="chips-row">
+                  {(
+                    [
+                      ['neutral', 'Nøytral'],
+                      ['female', 'Kvinne'],
+                      ['male', 'Mann'],
+                    ] as [GenderPreset, string][]
+                  ).map(([val, label]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      className={`chip-btn ${presetSel.gender === val ? 'active' : ''}`}
+                      onClick={() => updatePresetCategory('gender', val)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <h3 className="section-title">2. Alder</h3>
+                <div className="chips-row">
+                  {(
+                    [
+                      ['baby', 'Baby'],
+                      ['child', 'Barn'],
+                      ['youth', 'Ungdom'],
+                      ['adult', 'Voksen'],
+                      ['elder', 'Gammel'],
+                    ] as [AgePreset, string][]
+                  ).map(([val, label]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      className={`chip-btn ${presetSel.age === val ? 'active' : ''}`}
+                      onClick={() => updatePresetCategory('age', val)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <h3 className="section-title">3. Kontinent</h3>
+                <div className="chips-row">
+                  {(
+                    [
+                      ['neutral', 'Nøytral'],
+                      ['european', 'Europeisk'],
+                      ['asian', 'Asiatisk'],
+                      ['african', 'Afrikansk'],
+                    ] as [ContinentPreset, string][]
+                  ).map(([val, label]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      className={`chip-btn ${presetSel.continent === val ? 'active' : ''}`}
+                      onClick={() => updatePresetCategory('continent', val)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <h3 className="section-title">4. Stil</h3>
+                <div className="chips-row">
+                  {(
+                    [
+                      ['natural', 'Naturlig'],
+                      ['cartoon', 'Tegneserie'],
+                    ] as [StylePreset, string][]
+                  ).map(([val, label]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      className={`chip-btn ${presetSel.style === val ? 'active' : ''}`}
+                      onClick={() => updatePresetCategory('style', val)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <h3 className="section-title" style={{ marginBottom: 0 }}>
+                  Finjuster proporsjoner
+                </h3>
+                {presetModified && (
+                  <span style={{ fontSize: 11, color: 'var(--accent)' }}>Tilpasset</span>
+                )}
+              </div>
+
+              <div className="slider-row">
+                <div className="meter-head">
+                  <span>Barn ↔ Voksen</span>
+                  <span>
+                    {appearance.ageTraits < -0.1
+                      ? `Barn ${Math.round(Math.abs(appearance.ageTraits) * 100)}%`
+                      : appearance.ageTraits > 0.1
+                      ? `Voksen ${Math.round(appearance.ageTraits * 100)}%`
+                      : 'Nøytral'}
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={-1}
+                  max={1}
+                  step={0.05}
+                  value={appearance.ageTraits}
+                  onChange={(e) =>
+                    handleManualAppearanceSlider({ ...appearance, ageTraits: Number(e.target.value) })
+                  }
+                />
+              </div>
+
+              <div className="slider-row">
+                <div className="meter-head">
+                  <span>Jente ↔ Gutt / Mandig</span>
+                  <span>
+                    {appearance.genderTraits < -0.1
+                      ? `Jente ${Math.round(Math.abs(appearance.genderTraits) * 100)}%`
+                      : appearance.genderTraits > 0.1
+                      ? `Mandig ${Math.round(appearance.genderTraits * 100)}%`
+                      : 'Nøytral'}
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={-1}
+                  max={1}
+                  step={0.05}
+                  value={appearance.genderTraits}
+                  onChange={(e) =>
+                    handleManualAppearanceSlider({ ...appearance, genderTraits: Number(e.target.value) })
+                  }
+                />
+              </div>
+
+              <div className="slider-row">
+                <div className="meter-head">
+                  <span>Øyne størrelse</span>
+                  <span>{Math.round(appearance.eyeSize * 100)}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={0.75}
+                  max={1.85}
+                  step={0.02}
+                  value={appearance.eyeSize}
+                  onChange={(e) =>
+                    onChangeAppearance({ ...appearance, eyeSize: Number(e.target.value) })
+                  }
+                />
+              </div>
+
+              <div className="slider-row">
+                <div className="meter-head">
+                  <span>Øyeform: Smale ↔ Runde</span>
+                  <span>
+                    {appearance.eyeRoundness < -0.1
+                      ? `Smale ${Math.round(Math.abs(appearance.eyeRoundness) * 100)}%`
+                      : appearance.eyeRoundness > 0.1
+                      ? `Runde ${Math.round(appearance.eyeRoundness * 100)}%`
+                      : 'Nøytral'}
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={-1}
+                  max={1}
+                  step={0.05}
+                  value={appearance.eyeRoundness}
+                  onChange={(e) =>
+                    onChangeAppearance({ ...appearance, eyeRoundness: Number(e.target.value) })
+                  }
+                />
+              </div>
+
+              <div className="slider-row">
+                <div className="meter-head">
+                  <span>Øye-avslutning: Ned ↔ Opp</span>
+                  <span>
+                    {appearance.eyeCornerTilt < -0.1
+                      ? `Ned ${Math.round(Math.abs(appearance.eyeCornerTilt) * 100)}%`
+                      : appearance.eyeCornerTilt > 0.1
+                      ? `Opp ${Math.round(appearance.eyeCornerTilt * 100)}%`
+                      : 'Rett'}
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={-1}
+                  max={1}
+                  step={0.05}
+                  value={appearance.eyeCornerTilt}
+                  onChange={(e) =>
+                    onChangeAppearance({ ...appearance, eyeCornerTilt: Number(e.target.value) })
+                  }
+                />
+              </div>
+
+              <div className="slider-row">
+                <div className="meter-head">
+                  <span>Øyeeple størrelse</span>
+                  <span>{Math.round(appearance.eyeballSize * 100)}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={0.75}
+                  max={1.45}
+                  step={0.02}
+                  value={appearance.eyeballSize}
+                  onChange={(e) =>
+                    onChangeAppearance({ ...appearance, eyeballSize: Number(e.target.value) })
+                  }
+                />
+              </div>
+
+              <div className="slider-row">
+                <div className="meter-head">
+                  <span>Nese størrelse</span>
+                  <span>{Math.round(appearance.noseSize * 100)}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={0.7}
+                  max={1.35}
+                  step={0.02}
+                  value={appearance.noseSize}
+                  onChange={(e) =>
+                    onChangeAppearance({ ...appearance, noseSize: Number(e.target.value) })
+                  }
+                />
+              </div>
+
+              <div className="slider-row">
+                <div className="meter-head">
+                  <span>Neseform: Smal ↔ Bred</span>
+                  <span>
+                    {appearance.noseWidth < -0.1
+                      ? `Smal ${Math.round(Math.abs(appearance.noseWidth) * 100)}%`
+                      : appearance.noseWidth > 0.1
+                      ? `Bred ${Math.round(appearance.noseWidth * 100)}%`
+                      : 'Nøytral'}
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={-1}
+                  max={1}
+                  step={0.05}
+                  value={appearance.noseWidth}
+                  onChange={(e) =>
+                    onChangeAppearance({ ...appearance, noseWidth: Number(e.target.value) })
+                  }
+                />
+              </div>
+
+              <div className="slider-row">
+                <div className="meter-head">
+                  <span>Neserygg lengde: Kort ↔ Lang</span>
+                  <span>
+                    {appearance.noseLength < -0.1
+                      ? `Kort ${Math.round(Math.abs(appearance.noseLength) * 100)}%`
+                      : appearance.noseLength > 0.1
+                      ? `Lang ${Math.round(appearance.noseLength * 100)}%`
+                      : 'Nøytral'}
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={-1}
+                  max={1}
+                  step={0.05}
+                  value={appearance.noseLength}
+                  onChange={(e) =>
+                    onChangeAppearance({ ...appearance, noseLength: Number(e.target.value) })
+                  }
+                />
+              </div>
+
+              <div className="slider-row">
+                <div className="meter-head">
+                  <span>Munn størrelse</span>
+                  <span>{Math.round(appearance.mouthSize * 100)}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={0.5}
+                  max={1.45}
+                  step={0.02}
+                  value={appearance.mouthSize}
+                  onChange={(e) =>
+                    onChangeAppearance({ ...appearance, mouthSize: Number(e.target.value) })
+                  }
+                />
+              </div>
+
+              <div className="slider-row">
+                <div className="meter-head">
+                  <span>Munnlengde: Kort ↔ Lang</span>
+                  <span>
+                    {appearance.mouthWidth < -0.1
+                      ? `Kort ${Math.round(Math.abs(appearance.mouthWidth) * 100)}%`
+                      : appearance.mouthWidth > 0.1
+                      ? `Lang ${Math.round(appearance.mouthWidth * 100)}%`
+                      : 'Nøytral'}
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={-1}
+                  max={1}
+                  step={0.05}
+                  value={appearance.mouthWidth}
+                  onChange={(e) =>
+                    onChangeAppearance({ ...appearance, mouthWidth: Number(e.target.value) })
+                  }
+                />
+              </div>
+
+              <div className="slider-row">
+                <div className="meter-head">
+                  <span>Leppetykkelse</span>
+                  <span>{Math.round(appearance.lipThickness * 100)}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={0.5}
+                  max={2.4}
+                  step={0.05}
+                  value={appearance.lipThickness}
+                  onChange={(e) =>
+                    onChangeAppearance({ ...appearance, lipThickness: Number(e.target.value) })
+                  }
+                />
+              </div>
+
+              <div className="slider-row">
+                <div className="meter-head">
+                  <span>Amorbue & spor (nese–leppe)</span>
+                  <span>
+                    {appearance.philtrumDepth < -0.1
+                      ? `Myk ${Math.round(Math.abs(appearance.philtrumDepth) * 100)}%`
+                      : appearance.philtrumDepth > 0.1
+                      ? `Markert ${Math.round(appearance.philtrumDepth * 100)}%`
+                      : 'Nøytral'}
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={-1}
+                  max={1}
+                  step={0.05}
+                  value={appearance.philtrumDepth}
+                  onChange={(e) =>
+                    onChangeAppearance({ ...appearance, philtrumDepth: Number(e.target.value) })
+                  }
+                />
+              </div>
+
+              <div className="slider-row">
+                <div className="meter-head">
+                  <span>Øyebryn størrelse</span>
+                  <span>{Math.round(appearance.browSize * 100)}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={0.55}
+                  max={1.85}
+                  step={0.02}
+                  value={appearance.browSize}
+                  onChange={(e) =>
+                    onChangeAppearance({ ...appearance, browSize: Number(e.target.value) })
+                  }
+                />
+              </div>
+
+              <div className="slider-row">
+                <div className="meter-head">
+                  <span>Ører størrelse</span>
+                  <span>{Math.round(appearance.earSize * 100)}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={0.65}
+                  max={1.55}
+                  step={0.02}
+                  value={appearance.earSize}
+                  onChange={(e) =>
+                    onChangeAppearance({ ...appearance, earSize: Number(e.target.value) })
+                  }
+                />
+              </div>
+
+              <div className="slider-row">
+                <div className="meter-head">
+                  <span>Ører: Flate ↔ Utstående</span>
+                  <span>
+                    {appearance.earProtrusion < -0.1
+                      ? `Flate ${Math.round(Math.abs(appearance.earProtrusion) * 100)}%`
+                      : appearance.earProtrusion > 0.1
+                      ? `Utstående ${Math.round(appearance.earProtrusion * 100)}%`
+                      : 'Nøytral'}
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={-1}
+                  max={1}
+                  step={0.05}
+                  value={appearance.earProtrusion}
+                  onChange={(e) =>
+                    onChangeAppearance({ ...appearance, earProtrusion: Number(e.target.value) })
+                  }
+                />
+              </div>
+
+              <button
+                type="button"
+                className="chip-btn"
+                onClick={resetAllAppearance}
+              >
+                Tilbakestill utseende
+              </button>
+            </div>
+          </>
+        )}
         {activeTab === 'state' && (
           <>
             <div>

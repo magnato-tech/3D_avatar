@@ -13,7 +13,6 @@ export interface RigModule {
   apply(pose: FacialHeadPose): void;
 }
 
-const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 const clampRange = (v: number, min: number, max: number): number => Math.min(max, Math.max(min, v));
 
 /**
@@ -36,11 +35,11 @@ export class FaceMorphModule implements RigModule {
     });
   }
 
-  private setMorph(name: string, value: number): void {
+  private setMorph(name: string, value: number, maxLimit = 2.6): void {
     if (!this.headMesh || !this.headMesh.morphTargetInfluences) return;
     const idx = this.dict[name];
     if (idx !== undefined) {
-      this.headMesh.morphTargetInfluences[idx] = clamp01(value);
+      this.headMesh.morphTargetInfluences[idx] = clampRange(value, 0, maxLimit);
     }
   }
 
@@ -50,12 +49,13 @@ export class FaceMorphModule implements RigModule {
     const gx = clampRange(pose.eyes.gazeX, -1, 1);
     const gy = clampRange(pose.eyes.gazeY, -1, 1);
 
-    this.setMorph('eyeBlink_L', pose.eyelids.blinkL);
-    this.setMorph('eyeBlink_R', pose.eyelids.blinkR);
-    this.setMorph('eyeWide_L', pose.eyelids.wideL);
-    this.setMorph('eyeWide_R', pose.eyelids.wideR);
-    this.setMorph('eyeSquint_L', pose.eyelids.squintL);
-    this.setMorph('eyeSquint_R', pose.eyelids.squintR);
+    // Keep eyelid blink strictly within [0, 1] so eyelids never invert
+    this.setMorph('eyeBlink_L', pose.eyelids.blinkL, 1.0);
+    this.setMorph('eyeBlink_R', pose.eyelids.blinkR, 1.0);
+    this.setMorph('eyeWide_L', pose.eyelids.wideL, 2.2);
+    this.setMorph('eyeWide_R', pose.eyelids.wideR, 2.2);
+    this.setMorph('eyeSquint_L', pose.eyelids.squintL, 2.0);
+    this.setMorph('eyeSquint_R', pose.eyelids.squintR, 2.0);
 
     this.setMorph('eyeLookUp_L', Math.max(0, gy) * 0.75);
     this.setMorph('eyeLookUp_R', Math.max(0, gy) * 0.75);
@@ -138,9 +138,9 @@ export class HeadRigModule implements RigModule {
 
   public apply(pose: FacialHeadPose): void {
     if (!this.pivot) return;
-    const yaw = THREE.MathUtils.degToRad(clampRange(pose.head.yaw, -38, 38));
-    const pitch = THREE.MathUtils.degToRad(clampRange(pose.head.pitch, -26, 26));
-    const roll = THREE.MathUtils.degToRad(clampRange(pose.head.roll, -24, 24));
+    const yaw = THREE.MathUtils.degToRad(clampRange(pose.head.yaw, -52, 52));
+    const pitch = THREE.MathUtils.degToRad(clampRange(pose.head.pitch, -38, 38));
+    const roll = THREE.MathUtils.degToRad(clampRange(pose.head.roll, -36, 36));
     this.pivot.rotation.set(-pitch, yaw, -roll, 'YXZ');
   }
 }
